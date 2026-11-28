@@ -28,5 +28,7 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
+        // Reports unhandled exceptions to Sentry when SENTRY_LARAVEL_DSN is set; no-op otherwise.
+        \Sentry\Laravel\Integration::handles($exceptions);
         ApiExceptionRenderer::register($exceptions);
     })->create();
