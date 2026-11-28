@@ -1,0 +1,83 @@
+name: Mobile
+
+on:
+  push:
+    paths: ["apps/mobile/**", ".github/workflows/mobile.yml"]
+  pull_request:
+    paths: ["apps/mobile/**", ".github/workflows/mobile.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  flutter:
+    name: Flutter analyze, test, build
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/mobile
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.head_ref || github.ref_name }}
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      # One-time bootstrap: generate the native Android/iOS projects and commit them back,
+      # so the repo always contains real, editable platform folders.
+      - name: Generate platform folders (first run only)
+        id: bootstrap
+        run: |
+          if [ ! -d android ] || [ ! -d ios ]; then
+            flutter create --org com.swiftmynd --project-name campora --platforms=android,ios .
+            bash tool/patch_platforms.sh
+            echo "created=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - run: flutter pub get
+
+      - name: Analyze
+        run: |
+          set +e
+          flutter analyze --no-fatal-infos > analyze.txt 2>&1
+          status=$?
+          cat analyze.txt
+          # Surface findings as annotations (readable from the Checks API).
+          grep -E "^\s*(error|warning|info) •" analyze.txt | while IFS= read -r line; do
+            level=$(echo "$line" | sed -E 's/^\s*(error|warning|info).*/\1/')
+            loc=$(echo "$line" | awk -F' • ' '{print $3}')
+            file=$(echo "$loc" | cut -d: -f1); ln=$(echo "$loc" | cut -d: -f2)
+            msg=$(echo "$line" | awk -F' • ' '{print $2 " (" $4 ")"}')
+            [ "$level" = "info" ] && level=notice
+            echo "::${level} file=apps/mobile/${file},line=${ln}::${msg}"
+          done
+          exit $status
+
+      - name: Test
+        run: flutter test
+
+      - name: Build debug APK
+        run: flutter build apk --debug --dart-define=API_BASE_URL=https://api.example.invalid
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: campora-debug-apk
+          path: apps/mobile/build/app/outputs/flutter-apk/app-debug.apk
+          retention-days: 14
+
+      - name: Commit generated platform folders
+        if: steps.bootstrap.outputs.created == 'true' && github.event_name != 'pull_request'
+        working-directory: .
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add apps/mobile/android apps/mobile/ios apps/mobile/.metadata apps/mobile/pubspec.lock || true
+          git commit -m "chore(mobile): generate Android and iOS platform projects" || exit 0
+          git push
