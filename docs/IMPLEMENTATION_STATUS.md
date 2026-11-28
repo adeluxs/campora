@@ -1,37 +1,38 @@
 # Campora implementation status
 
-Last updated: 2026-11-27
+Last updated: 2026-11-28
 
-## Repository bootstrap
+## Summary
 
-The repository was empty when implementation began. The following starter assets have now been committed:
+| Area | State | Evidence |
+|---|---|---|
+| Laravel API (`services/api`) | Working MVP backend | 55 feature tests passing on PostgreSQL 16; manual smoke test via `php artisan serve` |
+| Next.js web (`apps/web`) | Working client for feed, discover, campus, profiles, video pages, auth, verification, upload, events, challenges, studio | ESLint, `tsc`, `next build` pass; end-to-end flow exercised against the live API; screenshots reviewed (mobile + desktop, light + dark) |
+| Flutter mobile (`apps/mobile`) | Welcome-screen shell only | Not built in this environment (no Flutter SDK, pub.dev unreachable) |
+| Admin UI | Not started | Admin API exists and is tested |
+| Video provider | Adapters for Cloudflare Stream and Mux, plus a local fake | Signature verification and payload parsing unit-tested; no live account connected |
+| Deployment | None | — |
 
-- Product specification, architecture, security baseline and phased MVP roadmap.
-- Next.js web landing-page shell and initial Campora visual identity.
-- Flutter welcome-screen shell.
-- Laravel API dependency manifest, sanitized environment example and versioned health-route source.
+## What the API does today
+
+- **Identity:** register (age gate, reserved names), login by email/phone/username, Google ID-token sign-in, email OTP, password reset, sessions per device, account deletion.
+- **Student verification:** institutional-email OTP (email must match a configured student domain) or ID-card review. Evidence lives on a private disk, is served only through signed 5-minute URLs that also require the `verifications.review` permission, every access is audited, and files are purged 30 days after a decision. Matric numbers are stored only as HMACs. Verification expires after 365 days.
+- **Video:** direct-to-provider uploads, signed + idempotent webhooks, processing lifecycle, automated moderation gate, scheduled publishing, hashtags and mentions, campus tagging restricted to verified students of that campus.
+- **Feeds:** For You ranks by smoothed engagement quality × freshness (not raw views), boosts the viewer's campus and interests, caps 2 videos per creator per page, and excludes blocked/muted/suspended/not-interested content. Following, campus, hashtag and creator feeds are chronological. All use keyset cursors.
+- **Social:** likes, comments with replies, bookmarks, shares, watch signals, follows, blocks, mutes, notifications.
+- **Discovery & campus:** discover page, search with filters, campus pages, members-only opt-in student directory, Campus Radar events with approval, challenges with a published scoring formula.
+- **Trust & safety:** reports with automatic high-priority escalation (pulls high-risk videos from distribution), moderation queue, removals, comment hiding, restrictions, suspensions (revokes tokens), appeals decided by a different moderator, creator-facing moderation decisions, audit log.
+- **Admin:** overview metrics, users, roles (super admin only), verification queue, reports, video queue, appeals, universities, events, challenges, audit log.
 
 ## Important limitations
 
-This is an initial scaffold, not a working MVP.
-
-- The Laravel application has not yet been fully bootstrapped with the complete Laravel application skeleton, configuration, migrations, providers, tests or runtime.
-- Authentication, user profiles, student verification, database schema, video provider integration, feeds, social interactions, search, campus pages, notifications and moderation are not implemented yet.
-- The Flutter and Next.js shells are not connected to a backend.
-- No production or staging deployment has been created.
-- No automated build or test command has been executed from this repository in this environment.
-
-## Next implementation work
-
-1. Bootstrap complete Laravel 12 application and verify it starts.
-2. Add PostgreSQL/Redis configuration, migrations, API tests and CI.
-3. Implement identity, profiles, roles and university directory.
-4. Implement student verification with private evidence access and admin review.
-5. Integrate video provider direct uploads and signed webhooks.
-6. Implement feeds, social interactions, discovery, campus pages and notifications.
-7. Build admin moderation tools.
-8. Connect Flutter and Next.js clients to the API.
-9. Run automated tests and stage the application.
+- **composer.lock is not committed.** This workspace could not reach Packagist, so dependencies were installed from GitHub sources. Run `composer update` once on a machine with normal internet access and commit the resulting lock file.
+- **Flutter app not implemented** beyond the original shell.
+- **Push notifications:** device tokens are stored, but no FCM sender is wired yet; notifications are in-app only.
+- **Email:** OTP codes use Laravel Mail; configure an SMTP or transactional provider before launch (locally they go to the log).
+- **Student email domains are empty by default.** An institution's general domain also covers staff, so add only confirmed student-only domains per campus via the admin API before enabling email verification there.
+- **No load or low-bandwidth testing** yet; no staging environment; no legal/privacy review yet.
+- Creator payments, brand campaigns, direct messages and live streaming are not built (later milestones in the blueprint).
 
 ## Completion rule
 

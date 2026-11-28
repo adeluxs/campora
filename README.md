@@ -28,26 +28,21 @@ Campora is a Nigeria-first campus social and creator network. Anyone can discove
 
 ```
 apps/
-  mobile/       # Flutter application
-  web/          # Next.js public and authenticated web application
-  admin/        # Next.js administration experience
+  web/          # Next.js web app (feed, discover, campus, profiles, upload, verification, events, challenges, studio)
+  mobile/       # Flutter app (welcome-screen shell only so far)
 services/
-  api/          # Laravel API
+  api/          # Laravel 12 API (/api/v1) — the system of record
 docs/
-  PRODUCT_SPEC.md
-  ARCHITECTURE.md
-  MVP_ROADMAP.md
-  SECURITY.md
+  PRODUCT_SPEC.md · ARCHITECTURE.md · API.md · DEPLOYMENT.md · SECURITY.md
+  MVP_ROADMAP.md · IMPLEMENTATION_STATUS.md
 ```
-
-The application directories will be introduced as their respective implementation phases begin. This repository is being bootstrapped from an empty initial state.
 
 ## Getting started
 
-See [the architecture](docs/ARCHITECTURE.md), [product specification](docs/PRODUCT_SPEC.md), and [MVP roadmap](docs/MVP_ROADMAP.md) before implementation.
+See [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) for local setup (about five commands per app), scheduled jobs and hosting options, and [docs/API.md](docs/API.md) for the endpoint reference.
 
 Do not commit secrets. Copy environment examples to local environment files and supply credentials through a secure secret manager.
 
 ## Project status
 
-**Foundation documentation initialized. Application implementation has not yet been completed.** See the roadmap for phase status and acceptance criteria.
+The Laravel API and the Next.js web app implement the MVP core: accounts, student verification, direct video uploads with signed webhooks, ranked feeds, social interactions, discovery, campus pages, Campus Radar events, challenges, creator analytics and a role-based moderation/admin API, with 55 automated API tests on PostgreSQL. The Flutter app, admin UI, live video-provider account, push delivery and deployment are next. See [docs/IMPLEMENTATION_STATUS.md](docs/IMPLEMENTATION_STATUS.md) for details and known limitations.
