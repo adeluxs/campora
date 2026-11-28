@@ -1,6 +1,7 @@
 <?php
 
 use App\Enums\VideoStatus;
+use App\Models\ContentReport;
 use App\Models\User;
 use App\Models\Video;
 use App\Models\VideoUploadSession;
@@ -8,6 +9,7 @@ use App\Services\Feed\FeedScorer;
 use App\Services\Push\FcmClient;
 use App\Services\Verification\StudentVerificationService;
 use App\Services\Video\VideoService;
+use App\Support\Audit;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
@@ -42,12 +44,30 @@ Artisan::command('videos:expire-uploads', function () {
     $this->info("Expired {$n} abandoned uploads.");
 })->purpose('Mark abandoned upload sessions as failed');
 
+Artisan::command('accounts:purge-deleted {--days=90}', function () {
+    // Permanently removes accounts deleted more than N days ago (rows cascade: videos, comments, likes, follows...).
+    // Accounts under an open safety report are kept until the report is resolved.
+    $cutoff = now()->subDays((int) $this->option('days'));
+    $held = ContentReport::where('status', 'open')->where('reportable_type', 'user')->pluck('reportable_id');
+    $n = 0;
+    User::onlyTrashed()->where('deleted_at', '<', $cutoff)->whereNotIn('id', $held)
+        ->chunkById(100, function ($users) use (&$n) {
+            foreach ($users as $user) {
+                Audit::record('account.purged', null, ['user_id' => $user->id]);
+                $user->forceDelete();
+                $n++;
+            }
+        });
+    $this->info("Purged {$n} deleted accounts.");
+})->purpose('Permanently delete accounts that were deleted more than 90 days ago (privacy policy retention)');
+
 Schedule::command('feed:score')->everyTenMinutes()->withoutOverlapping();
 Schedule::command('videos:publish-scheduled')->everyMinute()->withoutOverlapping();
 Schedule::command('videos:expire-uploads')->hourly();
 Schedule::command('verifications:expire')->dailyAt('01:00');
 Schedule::command('verifications:purge-evidence')->dailyAt('02:00');
 Schedule::command('sanctum:prune-expired --hours=24')->daily();
+Schedule::command('accounts:purge-deleted')->dailyAt('03:00');
 
 /*
  * ── Setup and diagnostics ──────────────────────────────────────────────────────────────────────────

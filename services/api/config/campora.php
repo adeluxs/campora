@@ -40,6 +40,9 @@ return [
 
     'feed' => [
         'page_size' => 10,
+        'candidate_pool' => 800,
+        // Anonymous feed/discover/campus responses are identical for everyone; cache them briefly.
+        'anonymous_cache_seconds' => (int) env('CAMPORA_ANON_CACHE_SECONDS', 60),
         'max_per_creator_per_page' => 2,
         'candidate_window_days' => 30,
         'university_boost' => 0.35,

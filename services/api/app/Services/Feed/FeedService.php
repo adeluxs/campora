@@ -31,6 +31,16 @@ class FeedService
             ->where('videos.published_at', '>=', now()->subDays(config('campora.feed.candidate_window_days')));
 
         if ($viewer) {
+            // Personal scoring only over a bounded candidate set (index-backed), not the whole window:
+            // the best videos overall plus the best from the viewer's own campus.
+            $window = now()->subDays(config('campora.feed.candidate_window_days'));
+            $top = Video::query()->distributable()->select('videos.id')->where('videos.published_at', '>=', $window)
+                ->orderByDesc('videos.rank_score')->limit(config('campora.feed.candidate_pool', 800));
+            if ($viewer->university_id) {
+                $top->union(Video::query()->distributable()->select('videos.id')->where('videos.published_at', '>=', $window)
+                    ->where('videos.university_id', $viewer->university_id)->orderByDesc('videos.rank_score')->limit(300));
+            }
+            $q->whereIn('videos.id', $top);
             $q->where('videos.user_id', '!=', $viewer->id)
                 ->whereNotIn('videos.id', DB::table('video_views')->select('video_id')
                     ->where('user_id', $viewer->id)->where('completed', true)->where('created_at', '>=', now()->subDays(3)));
@@ -111,6 +121,13 @@ class FeedService
     public function base(?User $viewer): Builder
     {
         $q = Video::query()->with(self::WITH)->distributable();
+        // Private accounts only reach their followers.
+        $private = DB::table('user_settings')->select('user_id')->where('is_private', true);
+        if ($viewer) {
+            $private->whereNotIn('user_id', DB::table('follows')->select('followee_id')->where('follower_id', $viewer->id))
+                ->where('user_id', '!=', $viewer->id);
+        }
+        $q->whereNotIn('videos.user_id', $private);
         if ($viewer) {
             $hidden = $viewer->blockedUserIds();
             $muted = DB::table('mutes')->where('muter_id', $viewer->id)->pluck('muted_id')->all();

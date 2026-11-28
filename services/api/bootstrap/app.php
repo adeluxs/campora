@@ -18,6 +18,9 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        // Nginx and the Next.js server run on the same host; trust them so rate limits and audit logs see the
+        // real client IP from X-Forwarded-For instead of 127.0.0.1 for every user.
+        $middleware->trustProxies(at: array_filter(explode(',', (string) env('TRUSTED_PROXIES', '127.0.0.1,::1'))));
         $middleware->alias([
             'permission' => RequirePermission::class,
             'active' => EnsureAccountActive::class,

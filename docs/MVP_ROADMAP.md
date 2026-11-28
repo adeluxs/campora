@@ -7,9 +7,9 @@ This roadmap is a delivery control document. Never mark a task complete without 
 ## Phase 0 — Repository and engineering foundation
 - [x] Confirm runtime/toolchain versions — PHP 8.3, Laravel 12, PostgreSQL 16, Redis, Node 22, Next.js 15.
 - [x] Bootstrap Laravel API.
-- [ ] Bootstrap Flutter mobile app. *(only the welcome-screen shell exists; see "Not yet done")*
+- [x] Flutter mobile app (analyze/test/APK build in CI).
 - [x] Bootstrap Next.js web app.
-- [~] Next.js admin app. *(admin API complete; admin UI not built)*
+- [x] Admin web area (inside the Next.js app).
 - [x] Configure PostgreSQL and Redis (Redis for cache/queue in non-test environments).
 - [x] Environment examples and secret-handling guidance.
 - [x] Linting, formatting and CI checks (`.github/workflows/ci.yml`: Pint + tests; ESLint + typecheck + build).
@@ -28,10 +28,10 @@ This roadmap is a delivery control document. Never mark a task complete without 
 - [x] Automated tests for identity and verification.
 
 ## Phase 2 — Video infrastructure
-- [~] Select and configure video provider. *(Cloudflare Stream and Mux adapters written and signature-tested; no live account connected yet)*
+- [~] Video provider: Cloudflare Stream chosen and integrated (tus + webhooks + setup command). *Account not created yet.*
 - [x] Provider adapter interface.
 - [x] Authenticated direct-upload session endpoint with size, type, duration and daily limits.
-- [x] Web client upload progress. *(retry is manual; resumable tus uploads not yet implemented)*
+- [x] Resumable (tus) uploads with progress, pause/resume and auto-resume in web and mobile.
 - [x] Signed, timestamp-checked, idempotent provider webhooks.
 - [x] Processing-state lifecycle (awaiting_upload → processing → ready → published / failed / removed).
 - [x] Video metadata, categories, hashtags, mentions and campus association.
@@ -67,34 +67,32 @@ This roadmap is a delivery control document. Never mark a task complete without 
 - [x] Appeals with a different-moderator rule.
 - [x] Audit log API.
 - [x] Authorization and abuse-case tests.
-- [ ] Admin web UI.
+- [x] Admin web UI.
 
 ## Phase 6 — Release readiness
-- [~] Full automated test suite passes. *(API 55/55; web has lint/type/build checks but no automated UI tests)*
-- [ ] Critical security review completed.
-- [ ] Privacy and data-retention review completed (Nigeria Data Protection Act).
+- [x] Full automated suites pass in CI (API 64, web lint/type/build, Flutter analyze/test/build).
+- [x] Internal security review completed, 7 issues fixed (docs/SECURITY_REVIEW.md). [ ] Independent pen test.
+- [x] NDPA privacy review + retention jobs (docs/PRIVACY_REVIEW_NDPA.md). [ ] Lawyer/DPCO sign-off, NDPC registration decision, DPIA.
 - [~] Accessibility and responsive checks. *(manual screenshot review at 390px and 1280px, light and dark)*
-- [ ] Low-bandwidth and interrupted-upload tests.
-- [ ] Staging deployment verified.
-- [ ] Backups and restore procedure tested.
-- [ ] Monitoring and alerting configured (Sentry, uptime).
-- [ ] User-facing policies and support process prepared.
+- [x] Throttled + interrupted upload test in browser; load test (docs/TEST_REPORT.md). [ ] Repeat on real phones on Nigerian networks.
+- [~] Staging deployment: scripts ready (deploy/vultr). [ ] Run on the Vultr server.
+- [x] Encrypted backup + automated restore test (tested locally). [ ] Enable on server + off-server copy.
+- [~] Sentry integrated; uptime guide written. [ ] Accounts + DSN.
+- [x] Guidelines, Terms, Privacy Policy, Help pages drafted. [ ] Legal review + company details.
 - [ ] Production release checklist approved.
 
 ## Pulled forward from post-MVP (API + web, verified)
 - [x] Campus Radar: event submission, approval (campus-scoped), listings.
 - [x] Challenges: eligibility rules, entries, transparent public scoring formula, campus standings, jury finalisation.
 - [x] Creator studio analytics: views, unique viewers, engagement, completion, follower growth, top videos.
-- [x] In-app notifications and push-token registration (FCM delivery not wired yet).
+- [x] In-app notifications and FCM push delivery.
 
 ## Not yet done (next work, in suggested order)
-1. Flutter app: feed, auth, upload, campus, profile — connect to the same API.
-2. Admin web UI over the existing admin API.
-3. Connect a real video provider account (Cloudflare Stream or Mux) and test on staging.
-4. FCM push delivery channel; transactional email provider for OTP codes.
-5. Resumable (tus) uploads for poor connections.
-6. Staging deployment, backups, monitoring, legal/privacy review.
-7. Creator economy (campaigns, ledger, Paystack payouts), direct messaging, live streaming — per the blueprint's later milestones.
+1. Account setup and staging deployment — follow docs/SETUP_GUIDE.md.
+2. Test the APK on real low-end Android phones on Nigerian mobile networks; then iOS build on a Mac.
+3. Legal review of policies, DPO/DPIA/NDPC decisions.
+4. Staff 2-factor authentication; Google sign-in buttons in the apps; self-service data export.
+5. Creator economy (campaigns, ledger, Paystack payouts), direct messaging, live streaming — per the blueprint's later milestones.
 
 ## Definition of done for every phase
 

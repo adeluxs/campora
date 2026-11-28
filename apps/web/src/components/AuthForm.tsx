@@ -25,7 +25,8 @@ export function AuthForm({ mode, next }: { mode: Mode; next?: string }) {
       setFields(json.error?.fields ?? {});
       return;
     }
-    const safeNext = next && next.startsWith("/") && !next.startsWith("//") ? next : "/";
+    // Only same-site paths: reject "//host" and "/\\host" (browsers treat both as another origin).
+    const safeNext = next && /^\/(?![\/\\])/.test(next) && !next.includes("\\") ? next : "/";
     window.location.href = mode === "signup" ? "/verify?welcome=1" : safeNext;
   };
 

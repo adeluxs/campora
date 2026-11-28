@@ -33,7 +33,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ act
   const body = await req.json().catch(() => ({}));
   const upstream = await fetch(`${API_URL}/api/v1/auth/${action}`, {
     method: "POST",
-    headers: { "Content-Type": "application/json", Accept: "application/json", "X-Forwarded-For": req.headers.get("x-forwarded-for") ?? "" },
+    headers: { "Content-Type": "application/json", Accept: "application/json", ...(req.headers.get("x-forwarded-for") ? { "X-Forwarded-For": req.headers.get("x-forwarded-for")! } : {}) },
     body: JSON.stringify({ ...body, device_name: "Campora Web" }),
   });
   const json = await upstream.json().catch(() => ({ success: false, error: { code: "bad_gateway", message: "API unavailable" } }));

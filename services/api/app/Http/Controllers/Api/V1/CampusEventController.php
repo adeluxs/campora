@@ -49,8 +49,8 @@ class CampusEventController extends Controller
             'venue' => ['nullable', 'string', 'max:190'],
             'starts_at' => ['required', 'date', 'after:now'],
             'ends_at' => ['nullable', 'date', 'after:starts_at'],
-            'cover_url' => ['nullable', 'url', 'max:500'],
-            'ticket_url' => ['nullable', 'url', 'max:500'],
+            'cover_url' => ['nullable', 'url:https', 'max:500'],
+            'ticket_url' => ['nullable', 'url:https', 'max:500'],
         ]);
         $user = $request->user();
         if (! $user->email_verified_at) {

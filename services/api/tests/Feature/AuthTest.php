@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\OneTimeCode;
 use App\Models\User;
+use App\Models\Video;
 use App\Notifications\OneTimeCodeNotification;
 use Illuminate\Notifications\AnonymousNotifiable;
 use Illuminate\Support\Facades\Notification;
@@ -131,5 +132,20 @@ class AuthTest extends TestCase
     public function test_protected_routes_require_authentication_with_json_error(): void
     {
         $this->getJson('/api/v1/auth/me')->assertStatus(401)->assertJsonPath('error.code', 'unauthenticated');
+    }
+
+    public function test_deleted_accounts_are_purged_after_retention_period(): void
+    {
+        $old = User::factory()->create();
+        Video::factory()->published()->create(['user_id' => $old->id]);
+        $old->delete();
+        $old->forceFill(['deleted_at' => now()->subDays(91)])->saveQuietly();
+        $recent = User::factory()->create();
+        $recent->delete();
+
+        $this->artisan('accounts:purge-deleted')->assertSuccessful();
+        $this->assertNull(User::withTrashed()->find($old->id));
+        $this->assertNotNull(User::withTrashed()->find($recent->id));
+        $this->assertSame(0, Video::withTrashed()->where('user_id', $old->id)->count());
     }
 }

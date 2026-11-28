@@ -28,6 +28,7 @@
         <env name="DB_USERNAME" value="campora"/>
         <env name="DB_PASSWORD" value="campora"/>
         <env name="VIDEO_PROVIDER" value="fake"/>
+        <env name="CAMPORA_ANON_CACHE_SECONDS" value="0"/>
         <env name="CAMPORA_EVIDENCE_DISK" value="private"/>
         <env name="DB_URL" value=""/>
         <env name="MAIL_MAILER" value="array"/>

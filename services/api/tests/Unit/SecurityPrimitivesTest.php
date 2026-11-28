@@ -23,7 +23,7 @@ class SecurityPrimitivesTest extends TestCase
         $this->assertFalse(SignatureVerifier::verify(SignatureVerifier::sign($body, 'secret', $now - 301, 't', 'v1'), $body, 'secret', 't', 'v1', 300), 'stale');
         $this->assertFalse(SignatureVerifier::verify(null, $body, 'secret', 't', 'v1', 300), 'missing header');
         $this->assertFalse(SignatureVerifier::verify($header, $body, null, 't', 'v1', 300), 'unconfigured secret');
-        $this->assertFalse(SignatureVerifier::verify("t=abc,v1=zzz", $body, 'secret', 't', 'v1', 300), 'non-numeric time');
+        $this->assertFalse(SignatureVerifier::verify('t=abc,v1=zzz', $body, 'secret', 't', 'v1', 300), 'non-numeric time');
         // Rotation: any of several signatures may match.
         $this->assertTrue(SignatureVerifier::verify("t={$now},v1=bad,".explode(',', $header)[1], $body, 'secret', 't', 'v1', 300));
     }

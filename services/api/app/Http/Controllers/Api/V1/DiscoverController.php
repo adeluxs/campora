@@ -29,6 +29,11 @@ class DiscoverController extends Controller
     public function index(Request $request): JsonResponse
     {
         $viewer = $request->user('sanctum');
+        if (! $viewer && ($ttl = config('campora.feed.anonymous_cache_seconds')) > 0 && ! $request->attributes->get('no_cache')) {
+            $request->attributes->set('no_cache', true);
+
+            return response()->json(Cache::remember('anon:discover', $ttl, fn () => $this->index($request)->getData(true)));
+        }
 
         $hashtags = Cache::remember('discover:hashtags', now()->addMinutes(5), fn () => DB::table('video_hashtags')
             ->join('videos', 'videos.id', '=', 'video_hashtags.video_id')

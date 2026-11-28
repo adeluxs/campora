@@ -1,5 +1,5 @@
 import "server-only";
-import { cookies } from "next/headers";
+import { cookies, headers as requestHeaders } from "next/headers";
 import type { ApiEnvelope } from "./types";
 
 export const API_URL = (process.env.CAMPORA_API_URL ?? "http://localhost:8000").replace(/\/$/, "");
@@ -18,6 +18,9 @@ export async function api<T>(path: string, init: RequestInit & { revalidate?: nu
   headers.set("Accept", "application/json");
   if (init.body && !headers.has("Content-Type")) headers.set("Content-Type", "application/json");
   if (token) headers.set("Authorization", `Bearer ${token}`);
+  // Pass the visitor's IP through so the API's per-IP rate limits and audit logs see the real client.
+  const fwd = (await requestHeaders()).get("x-forwarded-for");
+  if (fwd) headers.set("X-Forwarded-For", fwd);
 
   const res = await fetch(`${API_URL}/api/v1${path}`, {
     ...init,

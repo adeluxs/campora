@@ -72,7 +72,9 @@ class VerificationReviewController extends Controller
             'Content-Type' => $document->mime_type,
             'Cache-Control' => 'no-store, private',
             'X-Content-Type-Options' => 'nosniff',
-            'Content-Disposition' => 'inline',
+            // Images display inline; anything else (PDF) downloads, so it never runs in our origin.
+            'Content-Disposition' => str_starts_with($document->mime_type, 'image/') ? 'inline' : 'attachment',
+            'Content-Security-Policy' => "default-src 'none'; img-src 'self'; sandbox",
         ]);
     }
 

@@ -7,6 +7,7 @@ use App\Http\Resources\VideoResource;
 use App\Services\Feed\FeedService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 
 class FeedController extends Controller
 {
@@ -15,9 +16,16 @@ class FeedController extends Controller
     public function forYou(Request $request): JsonResponse
     {
         $request->validate(['cursor' => ['nullable', 'string', 'max:500'], 'limit' => ['nullable', 'integer', 'between:1,30']]);
-        $page = $this->feed->forYou($request->user('sanctum'), $request->query('cursor'), $request->integer('limit') ?: null);
+        $viewer = $request->user('sanctum');
+        if (! $viewer && ($ttl = config('campora.feed.anonymous_cache_seconds')) > 0) {
+            $key = 'anon:foryou:'.md5($request->query('cursor').'|'.$request->integer('limit'));
 
-        return $this->page($page);
+            return response()->json(Cache::remember($key, $ttl, fn () => $this->page(
+                $this->feed->forYou(null, $request->query('cursor'), $request->integer('limit') ?: null)
+            )->getData(true)));
+        }
+
+        return $this->page($this->feed->forYou($viewer, $request->query('cursor'), $request->integer('limit') ?: null));
     }
 
     public function following(Request $request): JsonResponse

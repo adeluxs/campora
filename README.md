@@ -28,21 +28,28 @@ Campora is a Nigeria-first campus social and creator network. Anyone can discove
 
 ```
 apps/
-  web/          # Next.js web app (feed, discover, campus, profiles, upload, verification, events, challenges, studio)
-  mobile/       # Flutter app (welcome-screen shell only so far)
+  web/          # Next.js: public site, admin area (/admin), legal pages
+  mobile/       # Flutter app (Android + iOS), built and analysed in CI
 services/
   api/          # Laravel 12 API (/api/v1) — the system of record
+deploy/
+  vultr/        # provisioning, deploy, backup and restore scripts, Nginx/Supervisor configs
 docs/
-  PRODUCT_SPEC.md · ARCHITECTURE.md · API.md · DEPLOYMENT.md · SECURITY.md
+  SETUP_GUIDE.md      ← start here to launch (accounts + server, step by step)
+  API.md · ARCHITECTURE.md · DEPLOYMENT.md · PRODUCT_SPEC.md
+  SECURITY_REVIEW.md · PRIVACY_REVIEW_NDPA.md · TEST_REPORT.md
   MVP_ROADMAP.md · IMPLEMENTATION_STATUS.md
 ```
 
 ## Getting started
 
-See [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) for local setup (about five commands per app), scheduled jobs and hosting options, and [docs/API.md](docs/API.md) for the endpoint reference.
+Local development: [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md). Launching: [docs/SETUP_GUIDE.md](docs/SETUP_GUIDE.md).
 
-Do not commit secrets. Copy environment examples to local environment files and supply credentials through a secure secret manager.
+Do not commit secrets. Environment files live outside git (`/var/www/campora/shared/*.env` on the server).
 
 ## Project status
 
-The Laravel API and the Next.js web app implement the MVP core: accounts, student verification, direct video uploads with signed webhooks, ranked feeds, social interactions, discovery, campus pages, Campus Radar events, challenges, creator analytics and a role-based moderation/admin API, with 55 automated API tests on PostgreSQL. The Flutter app, admin UI, live video-provider account, push delivery and deployment are next. See [docs/IMPLEMENTATION_STATUS.md](docs/IMPLEMENTATION_STATUS.md) for details and known limitations.
+API, web app (with admin area) and Flutter app implement the MVP: accounts, student verification, resumable direct
+video uploads with signed webhooks, ranked feeds, social features, discovery, campus pages, Campus Radar, challenges,
+creator analytics, moderation with appeals, push notifications, and NDPA-aligned retention. What remains is account
+setup, a staging deployment, device testing and legal review — see [docs/IMPLEMENTATION_STATUS.md](docs/IMPLEMENTATION_STATUS.md).

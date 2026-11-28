@@ -42,6 +42,11 @@ class UniversityController extends Controller
     {
         abort_unless($university->is_active, 404);
         $viewer = $request->user();
+        if (! $viewer && ($ttl = config('campora.feed.anonymous_cache_seconds')) > 0 && ! $request->attributes->get('no_cache')) {
+            $request->attributes->set('no_cache', true);
+
+            return response()->json(Cache::remember('anon:campus:'.$university->id, $ttl, fn () => $this->show($request, $university)->getData(true)));
+        }
         $university->loadCount([
             'students' => fn ($q) => $q->where('student_verified_until', '>', now()),
             'videos' => fn ($q) => $q->where('status', 'published')->where('moderation_status', 'approved'),

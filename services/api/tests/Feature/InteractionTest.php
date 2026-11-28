@@ -131,4 +131,29 @@ class InteractionTest extends TestCase
         $this->getJson('/api/v1/notifications')->assertJsonPath('meta.unread', 0);
         $this->assertSame(1, Comment::count());
     }
+
+    public function test_private_account_videos_reach_only_followers(): void
+    {
+        $owner = User::factory()->creator()->create();
+        $owner->settings()->update(['is_private' => true]);
+        $video = Video::factory()->published()->create(['user_id' => $owner->id]);
+
+        $this->getJson("/api/v1/videos/{$video->id}")->assertNotFound();
+        $this->getJson('/api/v1/feed/for-you')->assertJsonCount(0, 'data');
+
+        $fan = $this->actingAsUser();
+        $this->getJson("/api/v1/videos/{$video->id}")->assertNotFound();
+        $this->getJson('/api/v1/search?q='.urlencode(substr($video->caption, 0, 6)).'&type=videos')->assertJsonCount(0, 'data.videos');
+        \DB::table('follows')->insert(['follower_id' => $fan->id, 'followee_id' => $owner->id]);
+        $this->getJson("/api/v1/videos/{$video->id}")->assertOk();
+        $this->getJson('/api/v1/feed/for-you')->assertJsonPath('data.0.id', $video->id);
+    }
+
+    public function test_profile_urls_must_be_https(): void
+    {
+        $this->actingAsUser();
+        $this->patchJson('/api/v1/me/profile', ['avatar_url' => 'http://tracker.example/p.gif'])->assertStatus(422);
+        $this->patchJson('/api/v1/me/profile', ['avatar_url' => 'javascript:alert(1)'])->assertStatus(422);
+        $this->patchJson('/api/v1/me/profile', ['avatar_url' => 'https://cdn.example/a.jpg'])->assertOk();
+    }
 }

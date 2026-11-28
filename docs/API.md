@@ -37,7 +37,7 @@ Clients should branch on `error.code`, not on the message.
 ## Videos
 | Method | Path | Notes |
 |---|---|---|
-| POST | `/videos/upload-sessions` | file_name, mime_type (mp4/mov), size_bytes, duration_seconds → `{ video_id, upload: { url, method } }`. Upload the file **directly** to `url`. |
+| POST | `/videos/upload-sessions` | file_name, mime_type (mp4/mov), size_bytes, duration_seconds, `resumable: true` → `{ video_id, upload: { url, method, protocol } }`. Upload **directly** to `url`: with `protocol: "tus"` use HEAD/PATCH (tus 1.0, 5 MiB chunks) so uploads resume after a dropped connection; otherwise a single PUT/POST. |
 | POST | `/videos/{id}/uploaded` | Client signal that upload finished (state → processing) |
 | PATCH | `/videos/{id}` | caption, category_id, university_id, hashtags[], visibility, comment_permission, sound_*, location_label, scheduled_for |
 | POST | `/videos/{id}/publish` | Publishes when processing + moderation allow |
@@ -74,7 +74,7 @@ Clients should branch on `error.code`, not on the message.
 | `reports.manage` | `GET /admin/reports`, `POST /admin/reports/{id}/resolve` (dismiss\|remove_content\|restrict_user\|suspend_user) |
 | `videos.moderate` | `GET /admin/videos?moderation_status=flagged`, `POST /admin/videos/{id}/approve`, `…/remove` |
 | `appeals.review` | `GET /admin/appeals`, `POST /admin/appeals/{id}/decision` (upheld\|overturned) |
-| `universities.manage` | `POST /admin/universities`, `PATCH /admin/universities/{slug}` |
+| `universities.manage` | `GET /admin/universities` (incl. inactive + student email domains), `POST /admin/universities`, `PATCH /admin/universities/{slug}` |
 | `events.manage` | `GET /admin/events`, `POST /admin/events/{id}/decision` |
 | `challenges.manage` | `GET/POST /admin/challenges`, `PATCH /admin/challenges/{slug}`, `POST …/finalize` |
 | `audit.view` | `GET /admin/audit-logs` |

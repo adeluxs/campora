@@ -101,6 +101,10 @@ class Video extends Model
         if ($viewer && $viewer->isBlockedEitherWay($this->user_id)) {
             return false;
         }
+        // A private account's videos are only visible to its followers.
+        if ($this->user?->settings?->is_private && ! ($viewer && $viewer->isFollowing($this->user_id))) {
+            return false;
+        }
 
         return match ($this->visibility) {
             Visibility::Public => true,

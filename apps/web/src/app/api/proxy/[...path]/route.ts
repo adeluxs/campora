@@ -8,7 +8,7 @@ import { API_URL, TOKEN_COOKIE } from "@/lib/api";
 async function forward(req: NextRequest, { params }: { params: Promise<{ path: string[] }> }) {
   const { path } = await params;
   const joined = path.join("/");
-  if (!/^[a-z0-9\-_/]+$/i.test(joined) || joined.startsWith("auth/login") || joined.startsWith("auth/register") || joined.includes("..")) {
+  if (!/^[a-z0-9\-_/]+$/i.test(joined) || /^auth\/(login|register|google)/.test(joined) || joined.includes("..")) {
     return NextResponse.json({ success: false, error: { code: "forbidden", message: "Not allowed" } }, { status: 403 });
   }
   // Defence in depth on top of SameSite=Lax: refuse cross-origin state changes.
@@ -19,6 +19,8 @@ async function forward(req: NextRequest, { params }: { params: Promise<{ path: s
   const token = req.cookies.get(TOKEN_COOKIE)?.value;
   const headers: Record<string, string> = { Accept: "application/json" };
   if (token) headers.Authorization = `Bearer ${token}`;
+  const fwd = req.headers.get("x-forwarded-for");
+  if (fwd) headers["X-Forwarded-For"] = fwd;
   const ct = req.headers.get("content-type");
   if (ct) headers["Content-Type"] = ct;
 
