@@ -115,6 +115,7 @@ class StudentVerificationService
             'api.v1.admin.verification-documents.show',
             now()->addMinutes(config('campora.verification.evidence_url_ttl_minutes')),
             ['document' => $document->id],
+            absolute: false, // relative signature: valid whether opened on the API host or through the web proxy
         );
     }
 

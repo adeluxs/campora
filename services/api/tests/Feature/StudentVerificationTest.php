@@ -93,6 +93,7 @@ class StudentVerificationTest extends TestCase
         $url = $case['documents'][0]['url'];
 
         // Signed URL works for the reviewer; tampering or a missing permission fails.
+        $this->assertStringStartsWith('/api/v1/', $url);
         $this->get($url)->assertOk();
         $this->get($url.'x')->assertForbidden();
         Sanctum::actingAs($student);

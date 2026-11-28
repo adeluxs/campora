@@ -23,6 +23,17 @@ use Illuminate\Validation\Rule;
 /** Universities, Campus Radar event approval, challenges and the audit log. */
 class CampusAdminController extends Controller
 {
+    /** Includes inactive campuses and the student email domains used for verification. */
+    public function universities(): JsonResponse
+    {
+        return response()->json(['success' => true, 'data' => University::withCount([
+            'students' => fn ($q) => $q->where('student_verified_until', '>', now()),
+        ])->orderBy('name')->get()->map(fn (University $u) => (new UniversityResource($u))->resolve() + [
+            'email_domains' => $u->email_domains ?? [],
+            'is_active' => $u->is_active,
+        ])]);
+    }
+
     public function storeUniversity(Request $request): JsonResponse
     {
         $data = $this->validateUniversity($request);

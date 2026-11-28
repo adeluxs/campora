@@ -73,7 +73,7 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
 
     // ── Signed evidence link (signature + permission both required) ─────────────────────────
     Route::get('/admin/verification-documents/{document}', [VerificationReviewController::class, 'document'])
-        ->middleware(['signed', 'auth:sanctum', 'permission:verifications.review'])->name('admin.verification-documents.show');
+        ->middleware(['signed:relative', 'auth:sanctum', 'permission:verifications.review'])->name('admin.verification-documents.show');
 
     // ── Authenticated ───────────────────────────────────────────────────────────────────────
     Route::middleware(['auth:sanctum', 'throttle:authenticated'])->group(function (): void {
@@ -176,6 +176,7 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
             });
 
             Route::middleware('permission:universities.manage')->group(function (): void {
+                Route::get('/universities', [CampusAdminController::class, 'universities'])->name('universities.index');
                 Route::post('/universities', [CampusAdminController::class, 'storeUniversity'])->name('universities.store');
                 Route::patch('/universities/{university}', [CampusAdminController::class, 'updateUniversity'])->name('universities.update');
             });

@@ -24,11 +24,16 @@ export function Nav({ me }: { me: Me | null }) {
           ))}
         </nav>
         <div className="sidenav-foot">
+          {me?.permissions.includes("admin.access") && <Link href="/admin" className="nav-item">🛡️ <span>Admin</span></Link>}
           {me ? (
             <div className="me-row"><span className="muted">@{me.username}</span><LogoutButton /></div>
           ) : (
             <Link href="/login" className="btn primary block">Log in</Link>
           )}
+          <div className="sidenav-links">
+            <Link href="/legal/community-guidelines">Guidelines</Link><Link href="/legal/terms">Terms</Link>
+            <Link href="/legal/privacy">Privacy</Link><Link href="/support">Help</Link>
+          </div>
         </div>
       </aside>
       <nav className="bottomnav" aria-label="Main">

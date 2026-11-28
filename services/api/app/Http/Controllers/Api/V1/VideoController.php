@@ -26,6 +26,8 @@ class VideoController extends Controller
             'mime_type' => ['required', Rule::in(config('campora.video.allowed_mime_types'))],
             'size_bytes' => ['required', 'integer', 'min:1'],
             'duration_seconds' => ['nullable', 'numeric', 'min:0'],
+            // Clients that speak tus should send true: uploads then survive dropped connections.
+            'resumable' => ['nullable', 'boolean'],
         ]);
         $result = $this->videos->createUploadSession($request->user(), $data);
         $ticket = $result['ticket'];

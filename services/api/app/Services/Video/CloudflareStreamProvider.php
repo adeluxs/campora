@@ -41,6 +41,38 @@ class CloudflareStreamProvider implements VideoProvider
         return new UploadTicket($uid, $response->json('result.uploadURL'), 'POST', $expires, $uid);
     }
 
+    /**
+     * tus direct creator upload: the server creates the upload with ?direct_user=true and hands the one-time
+     * Location URL to the client. https://developers.cloudflare.com/stream/uploading-videos/direct-creator-uploads/
+     */
+    public function createResumableUpload(Video $video, int $sizeBytes, int $maxDurationSeconds, string $fileName): ?UploadTicket
+    {
+        $expires = now()->addMinutes(config('campora.video.upload_session_ttl_minutes'));
+        $meta = [
+            'maxDurationSeconds' => (string) $maxDurationSeconds,
+            'expiry' => $expires->toIso8601ZuluString(),
+            'name' => mb_substr($fileName, 0, 100),
+            'campora_video_id' => $video->id,
+        ];
+        $response = Http::withToken($this->config['api_token'])
+            ->withHeaders([
+                'Tus-Resumable' => '1.0.0',
+                'Upload-Length' => (string) $sizeBytes,
+                'Upload-Metadata' => collect($meta)->map(fn ($v, $k) => $k.' '.base64_encode($v))->implode(','),
+            ])
+            ->withBody('', 'application/offset+octet-stream')
+            ->post("https://api.cloudflare.com/client/v4/accounts/{$this->config['account_id']}/stream?direct_user=true");
+
+        $location = $response->header('Location');
+        $uid = $response->header('stream-media-id');
+        if (! $response->successful() || ! $location || ! $uid) {
+            report(new \RuntimeException('Cloudflare tus upload failed: '.$response->status().' '.$response->body()));
+            throw new DomainError('provider_unavailable', 'Uploads are temporarily unavailable. Please try again.', 503);
+        }
+
+        return new UploadTicket($uid, $location, 'PATCH', $expires, $uid, 'tus');
+    }
+
     public function verifyWebhook(Request $request): bool
     {
         return SignatureVerifier::verify(

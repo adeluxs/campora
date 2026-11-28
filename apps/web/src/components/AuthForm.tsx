@@ -50,7 +50,7 @@ export function AuthForm({ mode, next }: { mode: Mode; next?: string }) {
       <p className="muted small">
         {mode === "login" ? <>New here? <Link href="/signup">Create an account</Link></> : <>Already on Campora? <Link href="/login">Log in</Link></>}
       </p>
-      {mode === "signup" && <p className="muted small">By joining you agree to the Community Guidelines, Terms and Privacy Policy.</p>}
+      {mode === "signup" && <p className="muted small">You must be 18 or older. By joining you agree to the <Link href="/legal/community-guidelines">Community Guidelines</Link>, <Link href="/legal/terms">Terms</Link> and <Link href="/legal/privacy">Privacy Policy</Link>.</p>}
     </form>
   );
 }

@@ -1,9 +1,21 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { call } from "@/lib/client";
 
-type Upload = { video_id: string; upload: { url: string; method: string; provider: string } };
+type Upload = { video_id: string; upload: { url: string; method: string; provider: string; protocol: string } };
+type Pending = { videoId: string; url: string; method: string; protocol: string };
+
+const pendingKey = (f: File) => `campora:upload:${f.name}:${f.size}:${f.lastModified}`;
+function readPending(key: string): Pending | null {
+  try { return JSON.parse(localStorage.getItem(key) ?? "null"); } catch { return null; }
+}
+function writePending(key: string, p: Pending) {
+  try { localStorage.setItem(key, JSON.stringify(p)); } catch { /* storage unavailable */ }
+}
+function clearPending(key: string) {
+  try { localStorage.removeItem(key); } catch { /* storage unavailable */ }
+}
 
 /** Direct-to-provider upload: the file never passes through our servers. */
 export function CreateFlow({ categories, campus }: { categories: { id: number; name: string }[]; campus: { id: string; short_name: string } | null }) {
@@ -13,22 +25,85 @@ export function CreateFlow({ categories, campus }: { categories: { id: number; n
   const [videoId, setVideoId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
+  const [paused, setPaused] = useState(false);
+  const uploadRef = useRef<{ abort: () => Promise<void>; start: () => void } | null>(null);
+
   const start = async () => {
     if (!file) return;
     setError(null);
-    const duration = await probeDuration(file);
-    const res = await call<Upload>("/videos/upload-sessions", "POST", { file_name: file.name, mime_type: file.type || "video/mp4", size_bytes: file.size, duration_seconds: duration });
-    if (!res.success) return setError(res.error?.message ?? "Upload could not start.");
-    setVideoId(res.data.video_id);
+    const key = pendingKey(file);
+    // Resume an unfinished upload of the same file (e.g. after a refresh or a dead connection).
+    let session = readPending(key);
+    if (!session) {
+      const duration = await probeDuration(file);
+      const res = await call<Upload>("/videos/upload-sessions", "POST", {
+        file_name: file.name, mime_type: file.type || "video/mp4", size_bytes: file.size, duration_seconds: duration, resumable: true,
+      });
+      if (!res.success) return setError(res.error?.message ?? "Upload could not start.");
+      session = { videoId: res.data.video_id, url: res.data.upload.url, method: res.data.upload.method, protocol: res.data.upload.protocol };
+      if (session.protocol === "tus") writePending(key, session);
+    }
+    setVideoId(session.videoId);
     setStage("uploading");
-    try {
-      await sendFile(res.data.upload.url, res.data.upload.method, file, setProgress);
-      await call(`/videos/${res.data.video_id}/uploaded`, "POST");
+
+    const done = async () => {
+      clearPending(key);
+      await call(`/videos/${session!.videoId}/uploaded`, "POST");
       setStage("details");
+    };
+
+    if (session.protocol === "tus") {
+      const { Upload } = await import("tus-js-client");
+      const upload = new Upload(file, {
+        uploadUrl: session.url,
+        chunkSize: 5 * 1024 * 1024, // Cloudflare needs chunks of at least 5 MiB (multiples of 256 KiB), except the last
+        retryDelays: [0, 2000, 5000, 10000, 20000, 30000, 60000, 60000, 60000],
+        storeFingerprintForResuming: false,
+        onProgress: (sent, total) => setProgress(Math.round((sent / total) * 100)),
+        onSuccess: () => void done(),
+        onError: (err) => {
+          const status = (err as { originalResponse?: { getStatus(): number } | null }).originalResponse?.getStatus();
+          if (status === 404 || status === 410) {
+            // The upload link expired; start a fresh session.
+            clearPending(key);
+            setStage("pick");
+            setError("That upload expired. Tap Upload to start again.");
+            return;
+          }
+          setError(`Upload paused: ${navigator.onLine ? "the connection was interrupted" : "you're offline"}. It will continue from ${progressRef.current}% when you tap Resume.`);
+          setPaused(true);
+          console.warn(err);
+        },
+      });
+      uploadRef.current = upload;
+      upload.start();
+      return;
+    }
+
+    try {
+      await sendFile(session.url, session.method, file, setProgress);
+      await done();
     } catch {
+      clearPending(key);
       setError("Upload interrupted. Check your connection and try again.");
       setStage("pick");
     }
+  };
+
+  const progressRef = useRef(0);
+  useEffect(() => { progressRef.current = progress; }, [progress]);
+
+  // Resume automatically when the device comes back online.
+  useEffect(() => {
+    const onOnline = () => { if (paused && uploadRef.current) { setPaused(false); setError(null); uploadRef.current.start(); } };
+    window.addEventListener("online", onOnline);
+    return () => window.removeEventListener("online", onOnline);
+  }, [paused]);
+
+  const togglePause = async () => {
+    const u = uploadRef.current;
+    if (!u) return;
+    if (paused) { setPaused(false); setError(null); u.start(); } else { await u.abort(); setPaused(true); }
   };
 
   const publish = async (e: React.FormEvent<HTMLFormElement>) => {
@@ -74,7 +149,8 @@ export function CreateFlow({ categories, campus }: { categories: { id: number; n
       {stage === "uploading" && (
         <div className="progress" role="progressbar" aria-valuenow={progress} aria-valuemin={0} aria-valuemax={100}>
           <span style={{ width: `${progress}%` }} />
-          <small>{progress}% uploaded — keep this page open</small>
+          <small>{progress}% uploaded{paused ? " — paused" : " — you can lose signal; it picks up where it stopped"}</small>
+          {uploadRef.current && <button className="btn" onClick={togglePause}>{paused ? "Resume" : "Pause"}</button>}
         </div>
       )}
       {stage === "details" && (

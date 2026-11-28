@@ -2,11 +2,18 @@
 
 namespace App\Notifications;
 
+use Illuminate\Bus\Queueable;
+use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 
-class OneTimeCodeNotification extends Notification
+/** Queued so SMTP latency never slows the request; requires a queue worker in production. */
+class OneTimeCodeNotification extends Notification implements ShouldQueue
 {
+    use Queueable;
+
+    public int $tries = 3;
+
     public function __construct(public readonly string $code, public readonly string $purpose) {}
 
     public function via(object $notifiable): array

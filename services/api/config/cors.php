@@ -15,7 +15,7 @@ return [
     |
     */
 
-    'paths' => ['api/*', 'fake-video-upload/*'],
+    'paths' => ['api/*', 'fake-video-upload/*', 'fake-tus/*'],
 
     'allowed_methods' => ['*'],
 
@@ -26,7 +26,7 @@ return [
 
     'allowed_headers' => ['*'],
 
-    'exposed_headers' => [],
+    'exposed_headers' => ['Upload-Offset', 'Upload-Length', 'Tus-Resumable', 'Location'],
 
     'max_age' => 0,
 

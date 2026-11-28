@@ -26,6 +26,15 @@ class FakeVideoProvider implements VideoProvider
         return new UploadTicket($id, url('/fake-video-upload/'.$id), 'PUT', now()->addHour(), 'fake_asset_'.Str::random(16));
     }
 
+    /** Local tus endpoint (routes/web.php) that behaves like Cloudflare's, for development and tests. */
+    public function createResumableUpload(Video $video, int $sizeBytes, int $maxDurationSeconds, string $fileName): ?UploadTicket
+    {
+        $id = 'fake_tus_'.Str::random(16);
+        cache()->put("fake-tus:{$id}", ['length' => $sizeBytes, 'offset' => 0], now()->addDay());
+
+        return new UploadTicket($id, url('/fake-tus/'.$id), 'PATCH', now()->addHour(), 'fake_asset_'.Str::random(16), 'tus');
+    }
+
     public function verifyWebhook(Request $request): bool
     {
         return SignatureVerifier::verify(

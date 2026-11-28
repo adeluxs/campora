@@ -48,9 +48,12 @@ class VideoService
 
         $provider = $this->providers->default();
 
-        return DB::transaction(function () use ($user, $provider, $cfg) {
+        $resumable = (bool) ($data['resumable'] ?? false);
+
+        return DB::transaction(function () use ($user, $provider, $cfg, $data, $resumable) {
             $video = Video::create(['user_id' => $user->id, 'provider' => $provider->name(), 'status' => VideoStatus::AwaitingUpload]);
-            $ticket = $provider->createDirectUpload($video, $cfg['max_duration_seconds']);
+            $ticket = ($resumable ? $provider->createResumableUpload($video, (int) $data['size_bytes'], $cfg['max_duration_seconds'], $data['file_name'] ?? 'video') : null)
+                ?? $provider->createDirectUpload($video, $cfg['max_duration_seconds']);
             $video->update(['provider_upload_id' => $ticket->uploadId, 'provider_asset_id' => $ticket->assetId]);
             $session = VideoUploadSession::create([
                 'video_id' => $video->id,

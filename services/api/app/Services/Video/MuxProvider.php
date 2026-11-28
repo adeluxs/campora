@@ -43,6 +43,12 @@ class MuxProvider implements VideoProvider
         return new UploadTicket($response->json('data.id'), $response->json('data.url'), 'PUT', now()->addMinutes($ttl));
     }
 
+    /** Mux direct uploads resume via Content-Range chunked PUTs (UpChunk), not tus; use the single-URL flow. */
+    public function createResumableUpload(Video $video, int $sizeBytes, int $maxDurationSeconds, string $fileName): ?UploadTicket
+    {
+        return null;
+    }
+
     public function verifyWebhook(Request $request): bool
     {
         return SignatureVerifier::verify(

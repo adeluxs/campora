@@ -13,6 +13,13 @@ interface VideoProvider
     /** Create a short-lived direct-upload URL the client uploads to. */
     public function createDirectUpload(Video $video, int $maxDurationSeconds): UploadTicket;
 
+    /**
+     * Create a resumable (tus 1.0) upload. Returns null when the provider has no resumable support, in which case
+     * the caller falls back to createDirectUpload(). The returned URL accepts HEAD (current offset) and PATCH
+     * (append bytes) directly from the client, so a dropped connection resumes where it stopped.
+     */
+    public function createResumableUpload(Video $video, int $sizeBytes, int $maxDurationSeconds, string $fileName): ?UploadTicket;
+
     /** Verify the webhook signature and timestamp. Must be constant-time and reject stale timestamps. */
     public function verifyWebhook(Request $request): bool;
 

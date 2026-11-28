@@ -1,8 +1,9 @@
 <?php
 
 return [
-    // Minimum age to register. Review against the Nigeria Data Protection Act and app-store rules before launch.
-    'min_age' => (int) env('CAMPORA_MIN_AGE', 16),
+    // Minimum age to register. 18 by default: under the NDPA 2023 anyone under 18 is a child whose data needs
+    // verified parental consent (s.31). Lower this only after building a parental-consent flow and taking legal advice.
+    'min_age' => (int) env('CAMPORA_MIN_AGE', 18),
 
     'verification' => [
         // How long an approved student verification lasts before revalidation is required.
