@@ -11,7 +11,7 @@ You will put secrets in two files on the server, never in git:
 
 ## 1. Server (Vultr) — about 30 minutes
 
-1. **Create the server.** Vultr → Deploy → Cloud Compute → Ubuntu 24.04 LTS. Size: 2 vCPU / 4 GB for staging; **4 vCPU / 8 GB for launch** (see `docs/TEST_REPORT.md`). Region: closest to Nigeria that Vultr offers (e.g. Johannesburg). Add your SSH key. Enable automatic backups in Vultr too (belt and braces).
+1. **Create the server.** Vultr → Deploy → Cloud Compute → Ubuntu 24.04 LTS. Size: 2 vCPU / 4 GB for staging; **4 vCPU / 8 GB for launch**, with enough disk for videos (see section 2 and `docs/TEST_REPORT.md`). Region: closest to Nigeria that Vultr offers (e.g. Johannesburg). Add your SSH key. Enable automatic backups in Vultr too (belt and braces).
 2. **DNS.** At your domain registrar add two A records pointing at the server IP: `api.yourdomain` and `yourdomain` (or `app.yourdomain`). Wait until `ping api.yourdomain` shows the server IP.
 3. **Provision** (as root on the server):
    ```bash
@@ -33,20 +33,25 @@ You will put secrets in two files on the server, never in git:
 
 ✅ Check: open `https://api.yourdomain/api/v1/health` (should say `"status":"ok"`) and `https://yourdomain`, then log in at `https://yourdomain/admin`.
 
-## 2. Video — Cloudflare Stream
+## 2. Video — on your own server (default)
 
-1. Create a Cloudflare account → **Stream** → choose a plan (billed per minute stored and delivered).
-2. Copy your **Account ID** (right sidebar of the dashboard overview).
-3. **My Profile → API Tokens → Create Token → Custom token**, permission **Account → Stream → Edit**, limited to your account. Copy the token.
-4. In `api.env`: `VIDEO_PROVIDER=cloudflare`, `CLOUDFLARE_ACCOUNT_ID=…`, `CLOUDFLARE_STREAM_API_TOKEN=…`. Optionally `CLOUDFLARE_STREAM_CUSTOMER_SUBDOMAIN` (shown on the Stream page as `customer-xxxx.cloudflarestream.com`).
-5. Register the webhook and get its secret:
-   ```bash
-   cd /var/www/campora/current/services/api
-   php artisan config:cache && php artisan campora:video-check --register-webhook
-   ```
-   Paste the printed `CLOUDFLARE_STREAM_WEBHOOK_SECRET=…` into `api.env`, then `php artisan config:cache`.
+Nothing to sign up for. With `VIDEO_PROVIDER=local` (the default) videos are uploaded to your Vultr server in resumable
+5 MB chunks, converted by ffmpeg into two qualities (360p for weak data, 720p) plus a thumbnail, and served by Nginx.
+`provision.sh` already installs ffmpeg and a dedicated low-priority conversion worker (`campora-video`).
 
-✅ Check: `php artisan campora:video-check` shows credentials ✓ and secret “yes”. Upload a short video from the web app — it should reach *published* within about a minute. Uploads use tus, so they resume after a dropped connection.
+What to watch (numbers from `docs/TEST_REPORT.md`):
+- **CPU:** a 1-minute 1080p phone video takes about 25 seconds to convert on 2 vCPUs (one at a time, low priority).
+- **Disk:** each published minute of video uses about 16 MB (both qualities). 1,000 one-minute videos ≈ 16 GB.
+  New uploads pause automatically if free disk drops below `VIDEO_MIN_FREE_DISK_GB` (default 3 GB).
+- **Bandwidth:** each minute watched is about 4.5 MB (low) to 12 MB (high). 100,000 minutes watched a month
+  ≈ 0.5–1.2 TB. Compare with your Vultr plan's monthly transfer allowance (Vultr dashboard → server → Usage).
+
+✅ Check: after deploying, upload a video from the web app; within a minute it should play in the feed.
+`tail -f /var/log/campora/video.log` shows conversions.
+
+**Moving to Cloudflare Stream or Mux later** (when bandwidth or disk gets expensive): create the account, set
+`VIDEO_PROVIDER=cloudflare` (or `mux`) with its keys, run `php artisan campora:video-check --register-webhook`.
+New uploads go to the service; videos already converted keep playing from your server.
 
 ## 3. Email — Brevo
 

@@ -26,7 +26,7 @@ export default function Privacy() {
       <p>ID photos are stored in private storage that is never publicly reachable. Only trained reviewers with a specific permission can view them, through links that expire after a few minutes, and every view is logged. Documents are deleted automatically 30 days after a decision. Your ID is never shown on your profile — only a “verified student” badge and your university.</p>
 
       <h2>Who we share data with</h2>
-      <p>We don&apos;t sell personal data. We use service providers that process data on our behalf under contract: video hosting and delivery (Cloudflare), email delivery (Brevo), push notifications (Google Firebase), error monitoring (Sentry) and our cloud server provider. Some of these process data outside Nigeria; we rely on the safeguards permitted by the NDPA for such transfers. We share data with authorities only when the law requires it.</p>
+      <p>We don&apos;t sell personal data. We use service providers that process data on our behalf under contract: our cloud server provider (which also stores videos), email delivery (Brevo), push notifications (Google Firebase) and error monitoring (Sentry). If we move video hosting to a specialist provider, we will update this list. Some of these process data outside Nigeria; we rely on the safeguards permitted by the NDPA for such transfers. We share data with authorities only when the law requires it.</p>
 
       <h2>What other people can see</h2>
       <p>Public videos, your username, name, avatar, bio, follower counts and (if verified) your university are public. You can make your account private, limit who can comment, and choose whether verified students at your campus can find you in the campus directory (off by default).</p>

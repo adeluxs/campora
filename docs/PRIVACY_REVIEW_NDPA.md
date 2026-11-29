@@ -29,14 +29,14 @@ Data subject rights in the product: access/correction (profile, settings, sessio
 
 ## Processors and transfers outside Nigeria
 
-Cloudflare (video), Brevo (email), Google Firebase (push), Sentry (errors), Vultr (hosting). All may process data outside Nigeria. *Legal:* put data processing agreements in place with each, and document the transfer basis the NDPA allows. Prefer hosting the database in a region your lawyer is comfortable with.
+Vultr (hosting, and video storage while `VIDEO_PROVIDER=local`), Brevo (email), Google Firebase (push), Sentry (errors); Cloudflare or Mux only if you switch video to them. All may process data outside Nigeria. *Legal:* put data processing agreements in place with each, and document the transfer basis the NDPA allows. Prefer hosting the database in a region your lawyer is comfortable with.
 
 ## Actions before public launch
 
 1. *Legal* — Decide whether Campora is a data controller "of major importance" and, if so, register with the NDPC and plan the Compliance Audit Return.
 2. *Legal* — Appoint a DPO (can be an external DPCO for a small team) and publish the DPO contact in the Privacy Policy (`NEXT_PUBLIC_PRIVACY_EMAIL`).
 3. Run a DPIA covering student-ID verification and recommendation profiling *before* launch; the table above is a starting point.
-4. Signed DPAs with Cloudflare, Brevo, Google, Sentry and Vultr; keep a record of processing activities.
+4. Signed DPAs with Vultr, Brevo, Google and Sentry (plus Cloudflare/Mux if used); keep a record of processing activities.
 5. Breach response: who decides, who notifies the NDPC within 72 hours, and how affected users are told. Sentry alerts, uptime monitors and audit logs are the detection inputs.
 6. Build a self-service data export, or commit to answering export requests by email within the statutory time limit.
 7. Have the lawyer review `apps/web/src/app/legal/*` (Privacy Policy, Terms, Community Guidelines) and fill in the operator details in `apps/web/src/lib/site.ts` / env vars.

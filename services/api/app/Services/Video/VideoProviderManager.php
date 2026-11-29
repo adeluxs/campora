@@ -23,6 +23,7 @@ class VideoProviderManager
         return $this->resolved[$name] ??= match ($name) {
             'cloudflare' => new CloudflareStreamProvider(config('video.providers.cloudflare')),
             'mux' => new MuxProvider(config('video.providers.mux')),
+            'local' => new LocalVideoProvider(config('video.providers.local')),
             'fake' => new FakeVideoProvider(config('video.providers.fake')),
             default => throw new DomainError('unknown_provider', 'Unknown video provider.', 404),
         };

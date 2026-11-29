@@ -9,7 +9,7 @@ class VideoUploadSession extends Model
 {
     use HasUuids;
 
-    protected $fillable = ['video_id', 'user_id', 'provider', 'provider_upload_id', 'expires_at', 'completed_at'];
+    protected $fillable = ['video_id', 'user_id', 'provider', 'provider_upload_id', 'upload_length', 'expires_at', 'completed_at'];
 
     protected function casts(): array
     {

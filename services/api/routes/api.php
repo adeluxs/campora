@@ -12,6 +12,7 @@ use App\Http\Controllers\Api\V1\CommentController;
 use App\Http\Controllers\Api\V1\DiscoverController;
 use App\Http\Controllers\Api\V1\FeedController;
 use App\Http\Controllers\Api\V1\InteractionController;
+use App\Http\Controllers\Api\V1\LocalUploadController;
 use App\Http\Controllers\Api\V1\NotificationController;
 use App\Http\Controllers\Api\V1\ProfileController;
 use App\Http\Controllers\Api\V1\SafetyController;
@@ -67,6 +68,10 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
         Route::post('/password/forgot', [AuthController::class, 'forgotPassword'])->name('password.forgot');
         Route::post('/password/reset', [AuthController::class, 'resetPassword'])->name('password.reset');
     });
+
+    // ── Self-hosted video uploads (tus). The URL token is a per-upload capability issued to the signed-in creator.
+    Route::match(['head', 'get'], '/uploads/{token}', [LocalUploadController::class, 'head'])->middleware('throttle:upload-chunks')->name('uploads.head');
+    Route::patch('/uploads/{token}', [LocalUploadController::class, 'patch'])->middleware('throttle:upload-chunks')->name('uploads.patch');
 
     // ── Provider webhooks (signature-verified, idempotent) ──────────────────────────────────
     Route::post('/webhooks/video/{provider}', VideoWebhookController::class)->middleware('throttle:webhooks')->name('webhooks.video');

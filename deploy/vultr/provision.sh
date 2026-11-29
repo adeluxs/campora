@@ -20,7 +20,7 @@ apt-get update -y
 apt-get install -y ca-certificates curl gnupg unzip git ufw fail2ban nginx supervisor redis-server \
   postgresql postgresql-contrib certbot python3-certbot-nginx \
   php8.3-fpm php8.3-cli php8.3-pgsql php8.3-redis php8.3-intl php8.3-mbstring php8.3-xml php8.3-curl \
-  php8.3-zip php8.3-bcmath php8.3-gd php8.3-opcache
+  php8.3-zip php8.3-bcmath php8.3-gd php8.3-opcache ffmpeg
 
 # Node 22 (NodeSource) for the Next.js web app.
 if ! command -v node >/dev/null || ! node -v | grep -q '^v22'; then
@@ -38,9 +38,9 @@ fi
 id campora >/dev/null 2>&1 || useradd --create-home --shell /bin/bash campora
 usermod -aG www-data campora
 mkdir -p "$APP_DIR"/{releases,shared/storage,shared/web} /var/backups/campora /var/log/campora /etc/campora
-mkdir -p "$APP_DIR"/shared/storage/{app/public,app/private-evidence,framework/{cache,sessions,views},logs}
+mkdir -p "$APP_DIR"/shared/storage/{app/public/videos,app/uploads,app/private-evidence,framework/{cache,sessions,views},logs}
 chown -R campora:www-data "$APP_DIR" /var/log/campora
-chmod 700 "$APP_DIR"/shared/storage/app/private-evidence
+chmod 700 "$APP_DIR"/shared/storage/app/private-evidence "$APP_DIR"/shared/storage/app/uploads
 chown campora:campora /var/backups/campora && chmod 700 /var/backups/campora
 
 # PostgreSQL database with a generated password (stored root-only in /etc/campora/db.env).
@@ -73,8 +73,8 @@ fi
 FPM=/etc/php/8.3/fpm/pool.d/www.conf
 sed -i 's/^pm.max_children = .*/pm.max_children = 20/; s/^;*pm.max_requests = .*/pm.max_requests = 500/' "$FPM"
 cat > /etc/php/8.3/fpm/conf.d/90-campora.ini <<'INI'
-upload_max_filesize = 8M
-post_max_size = 10M
+upload_max_filesize = 12M
+post_max_size = 12M
 memory_limit = 256M
 expose_php = Off
 opcache.enable = 1
@@ -97,7 +97,7 @@ supervisorctl reread && supervisorctl update || true
 
 # Let the deploy script reload services without a password (only these exact commands).
 cat > /etc/sudoers.d/campora <<'SUDO'
-campora ALL=(root) NOPASSWD: /usr/bin/systemctl reload php8.3-fpm, /usr/bin/supervisorctl restart campora-web
+campora ALL=(root) NOPASSWD: /usr/bin/systemctl reload php8.3-fpm, /usr/bin/supervisorctl restart campora-web, /usr/bin/supervisorctl restart campora-video
 SUDO
 chmod 440 /etc/sudoers.d/campora
 visudo -cf /etc/sudoers.d/campora

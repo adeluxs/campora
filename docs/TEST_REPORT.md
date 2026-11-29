@@ -54,3 +54,14 @@ moment. That is comfortable for a two-campus pilot.
 **Capacity plan:** launch on 4 vCPU / 8 GB (roughly doubles throughput); next steps when needed are moving PostgreSQL to
 its own server, then Laravel Octane, then read replicas. Video delivery itself is served by Cloudflare's CDN and does not
 touch these servers.
+
+## Self-hosted video (VIDEO_PROVIDER=local)
+
+| Check | Result |
+|---|---|
+| Browser upload of a 19 MB, 20 s 720×1280 video to our own API (tus, 5 MB chunks) → ffmpeg conversion → publish → playback in the feed | **Plays** at 720×1280 via hls.js (verified `readyState=4`, advancing playback) |
+| Resume protocol: stale offset → 409, oversize chunk → 413, unknown token → 404, disk-full guard → 507 | automated tests |
+| Too-short and non-video files | marked failed with a clear reason |
+| Conversion speed, 60 s 1080×1920 at 8 Mbps (synthetic test pattern) on 2 vCPU | **23.6 s**; output 4.5 MB (360p) + 11.8 MB (720p) |
+
+Real phone footage compresses differently from a test pattern; expect the same order of magnitude.

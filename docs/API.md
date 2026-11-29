@@ -42,6 +42,7 @@ Clients should branch on `error.code`, not on the message.
 | PATCH | `/videos/{id}` | caption, category_id, university_id, hashtags[], visibility, comment_permission, sound_*, location_label, scheduled_for |
 | POST | `/videos/{id}/publish` | Publishes when processing + moderation allow |
 | GET / DELETE | `/videos/{id}` | |
+| HEAD / PATCH | `/uploads/{token}` | Self-hosted video uploads (tus 1.0). The token in the URL is the per-upload capability returned by `upload-sessions`; no bearer token needed. |
 | POST | `/webhooks/video/{cloudflare\|mux\|fake}` | Provider webhooks; signature + timestamp verified, deduplicated |
 
 ## Feeds, discovery, campus

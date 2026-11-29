@@ -11,16 +11,16 @@ Last updated: 2026-11-28
 | Flutter mobile (`apps/mobile`) | Full app: feed, auth, verification, resumable upload, discover, campus, Campus Radar, challenges, profiles, notifications, studio + appeals, settings, push | `flutter analyze`, tests and debug APK build pass on GitHub Actions. Not yet exercised on a physical device |
 | Admin UI | Overview, verifications (evidence viewer), reports, flagged videos, appeals, users & roles, universities & student domains, events, challenges, audit log | Browser-tested |
 | Push notifications | FCM HTTP v1 sender, per-user preferences, dead-token pruning; app registers devices | Unit-tested with mocked Google endpoints; needs a Firebase project to go live |
-| Resumable uploads | tus (Cloudflare direct creator uploads) in API, web and mobile | Tested with throttled + interrupted connection in the browser |
+| Resumable uploads | tus in API (self-hosted and Cloudflare), web and mobile | Tested with throttled + interrupted connection in the browser |
 | Email | Brevo SMTP configuration, queued OTP emails, `campora:mail-test` | Needs Brevo account |
-| Video provider | Cloudflare Stream (default) + Mux adapters, `campora:video-check --register-webhook` | Needs Cloudflare account |
+| Video storage | **Self-hosted by default**: resumable uploads to our server, ffmpeg conversion to 360p/720p HLS + thumbnail, served by Nginx. Cloudflare Stream and Mux remain available by setting `VIDEO_PROVIDER` | Browser-tested end to end; real ffmpeg conversion in CI tests |
 | Deployment | Vultr provisioning, zero-downtime deploy, encrypted backups + restore test, Sentry, uptime guide | Backup/restore scripts tested locally against PostgreSQL; provisioning not yet run on a real server |
 | Reviews | Security review (7 issues fixed), NDPA privacy review | SECURITY_REVIEW.md, PRIVACY_REVIEW_NDPA.md |
 | Policies | Community Guidelines, Terms, Privacy Policy, Help & Support pages | Draft — needs lawyer review and company details |
 
 ## Needs you (accounts and decisions)
 
-Follow **SETUP_GUIDE.md**: Vultr server + DNS, Cloudflare Stream, Brevo, Firebase, Sentry, uptime monitor, off-server
+Follow **SETUP_GUIDE.md**: Vultr server + DNS, Brevo, Firebase, Sentry, uptime monitor, off-server
 backup bucket, student email domains per campus, Google client IDs (optional), legal review, Android release keystore.
 
 ## Known limitations

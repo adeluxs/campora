@@ -60,6 +60,7 @@ class VideoService
                 'user_id' => $user->id,
                 'provider' => $provider->name(),
                 'provider_upload_id' => $ticket->uploadId,
+                'upload_length' => (int) $data['size_bytes'],
                 'expires_at' => $ticket->expiresAt,
             ]);
 
@@ -156,10 +157,22 @@ class VideoService
         }
 
         DB::transaction(function () use ($video, $event, $record) {
-            $video = Video::whereKey($video->id)->lockForUpdate()->first();
-            if (in_array($video->status, [VideoStatus::Removed, VideoStatus::Published], true) && $event->type !== ProviderEvent::FAILED) {
-                $record->update(['processed_at' => now()]);
+            $this->applyEvent($video, $event);
+            $record->update(['processed_at' => now()]);
+        });
 
+        return ['status' => 'processed'];
+    }
+
+    /**
+     * Apply a provider-neutral processing event. Used by verified webhooks (Cloudflare, Mux) and by the local
+     * transcoding job when videos are stored on our own server.
+     */
+    public function applyEvent(Video $video, ProviderEvent $event): void
+    {
+        DB::transaction(function () use ($video, $event) {
+            $video = Video::whereKey($video->id)->lockForUpdate()->first();
+            if (! $video || (in_array($video->status, [VideoStatus::Removed, VideoStatus::Published], true) && $event->type !== ProviderEvent::FAILED)) {
                 return;
             }
             match ($event->type) {
@@ -170,10 +183,7 @@ class VideoService
                 ProviderEvent::FAILED => $video->update(['status' => VideoStatus::Failed, 'failure_reason' => $event->failureReason ?? 'Processing failed']),
                 ProviderEvent::READY => $this->applyReady($video, $event),
             };
-            $record->update(['processed_at' => now()]);
         });
-
-        return ['status' => 'processed'];
     }
 
     public function tryPublish(Video $video): bool

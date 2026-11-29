@@ -72,6 +72,7 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('reports', fn (Request $r) => Limit::perHour(30)->by('report:'.$by($r)));
         RateLimiter::for('search', fn (Request $r) => Limit::perMinute(40)->by('search:'.$by($r)));
         RateLimiter::for('views', fn (Request $r) => Limit::perMinute(300)->by('views:'.$by($r)));
+        RateLimiter::for('upload-chunks', fn (Request $r) => Limit::perMinute(240)->by('chunks:'.$r->ip()));
         RateLimiter::for('webhooks', fn (Request $r) => Limit::perMinute(600)->by('webhook:'.$r->ip()));
     }
 }

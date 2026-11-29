@@ -21,6 +21,7 @@ echo "→ API"
 cd "$RELEASE/services/api"
 ln -s "$APP_DIR/shared/api.env" .env
 rm -rf storage && ln -s "$APP_DIR/shared/storage" storage
+php artisan storage:link --quiet   # public/storage -> shared media (self-hosted videos, thumbnails)
 composer install --no-dev --prefer-dist --optimize-autoloader --no-interaction --no-progress
 php artisan migrate --force
 php artisan config:cache
@@ -39,6 +40,7 @@ ln -sfn "$RELEASE" "$APP_DIR/current.tmp" && mv -Tf "$APP_DIR/current.tmp" "$APP
 sudo /usr/bin/systemctl reload php8.3-fpm
 cd "$APP_DIR/current/services/api" && php artisan queue:restart
 sudo /usr/bin/supervisorctl restart campora-web
+sudo /usr/bin/supervisorctl restart campora-video || true
 
 echo "→ Health check"
 sleep 3

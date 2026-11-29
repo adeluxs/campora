@@ -29,6 +29,8 @@ jobs:
           php-version: "8.3"
           extensions: pdo_pgsql, pgsql, intl, mbstring, redis
           coverage: none
+      - name: Install ffmpeg (self-hosted video conversion tests)
+        run: sudo apt-get update -q && sudo apt-get install -y -q ffmpeg
       - name: Install dependencies
         run: composer install --no-interaction --prefer-dist --no-progress
       - name: Prepare environment
