@@ -34,3 +34,7 @@ coverage/
 *.log
 storage/logs/
 bootstrap/cache/*.php
+
+# Next.js generated
+*.tsbuildinfo
+next-env.d.ts

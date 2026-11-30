@@ -45,7 +45,7 @@ Keep shared API contracts and generated clients documented. Avoid coupling front
 - Administration and audit
 - Analytics events
 
-Use Laravel policies for authorization, Form Requests for validation, service/action classes for domain workflows and API Resources for response contracts.
+Authorization is enforced by a `permission:` middleware backed by roles/permissions tables plus ownership checks in services. Validation happens in controllers (`$request->validate`) and business rules in service classes (`app/Services`), which throw `DomainError` with stable error codes. API Resources define response contracts. Video providers sit behind `App\Services\Video\VideoProvider`.
 
 ## 4. API conventions
 

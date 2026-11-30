@@ -1,0 +1,61 @@
+name: Server ops
+
+# Runs a script from deploy/ops on the Vultr server over SSH. Triggered by pushing to the `server-ops` branch with
+# deploy/ops/request.txt naming the script. Secrets: SSH_HOST, SSH_USER, SSH_KEY (a dedicated deploy key).
+# The repository is public, so the script's output is ENCRYPTED with deploy/ops/report-pubkey.pem before it is printed.
+on:
+  push:
+    branches: [server-ops]
+    paths: ["deploy/ops/request.txt"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: server-ops
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Validate request
+        id: req
+        run: |
+          script=$(head -1 deploy/ops/request.txt | tr -d '[:space:]')
+          case "$script" in
+            *[!A-Za-z0-9._-]*|"") echo "Invalid script name"; exit 1 ;;
+          esac
+          [ -f "deploy/ops/$script" ] || { echo "No such script: $script"; exit 1; }
+          echo "script=$script" >> "$GITHUB_OUTPUT"
+          echo "Requested: $script"
+
+      - name: Run on server (output encrypted)
+        env:
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+          SSH_USER: ${{ secrets.SSH_USER }}
+          SSH_KEY: ${{ secrets.SSH_KEY }}
+          SCRIPT: ${{ steps.req.outputs.script }}
+        run: |
+          set +x
+          [ -n "$SSH_HOST" ] && [ -n "$SSH_USER" ] && [ -n "$SSH_KEY" ] || { echo "Missing SSH_HOST / SSH_USER / SSH_KEY secrets"; exit 1; }
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/deploy_key && chmod 600 ~/.ssh/deploy_key
+          set +e
+          ssh -q -i ~/.ssh/deploy_key -o StrictHostKeyChecking=accept-new -o ConnectTimeout=20 -o BatchMode=yes \
+            "$SSH_USER@$SSH_HOST" "bash -s" < "deploy/ops/$SCRIPT" > report.txt 2>&1
+          status=$?
+          set -e
+          echo "exit status: $status" >> report.txt
+          # Hybrid encryption: random AES key for the report, RSA public key for the AES key.
+          openssl rand -hex 32 > k.txt
+          openssl enc -aes-256-cbc -pbkdf2 -salt -pass file:k.txt -in report.txt | base64 -w0 > report.b64
+          openssl pkeyutl -encrypt -pubin -inkey deploy/ops/report-pubkey.pem -pkeyopt rsa_padding_mode:oaep -in k.txt | base64 -w0 > key.b64
+          rm -f k.txt report.txt ~/.ssh/deploy_key
+          echo "-----BEGIN CAMPORA KEY-----";    cat key.b64;    echo; echo "-----END CAMPORA KEY-----"
+          echo "-----BEGIN CAMPORA REPORT-----"; fold -w 4000 report.b64; echo; echo "-----END CAMPORA REPORT-----"
+          echo "Remote exit status: $status (also inside the report)"
+          exit $status

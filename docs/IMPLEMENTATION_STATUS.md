@@ -1,38 +1,36 @@
 # Campora implementation status
 
-Last updated: 2026-11-27
+Last updated: 2026-11-28
 
-## Repository bootstrap
+## Summary
 
-The repository was empty when implementation began. The following starter assets have now been committed:
+| Area | State | Evidence |
+|---|---|---|
+| Laravel API (`services/api`) | MVP complete | 64 tests passing on PostgreSQL 16 (CI); load-tested (see TEST_REPORT.md) |
+| Next.js web (`apps/web`) | Feed, discover, campus, profiles, video pages, auth, verification, resumable upload, events, challenges, studio, **admin area**, legal pages | lint + typecheck + build in CI; end-to-end browser runs incl. admin approval and interrupted upload |
+| Flutter mobile (`apps/mobile`) | Full app: feed, auth, verification, resumable upload, discover, campus, Campus Radar, challenges, profiles, notifications, studio + appeals, settings, push | `flutter analyze`, tests and debug APK build pass on GitHub Actions. Not yet exercised on a physical device |
+| Admin UI | Overview, verifications (evidence viewer), reports, flagged videos, appeals, users & roles, universities & student domains, events, challenges, audit log | Browser-tested |
+| Push notifications | FCM HTTP v1 sender, per-user preferences, dead-token pruning; app registers devices | Unit-tested with mocked Google endpoints; needs a Firebase project to go live |
+| Resumable uploads | tus in API (self-hosted and Cloudflare), web and mobile | Tested with throttled + interrupted connection in the browser |
+| Email | Brevo SMTP configuration, queued OTP emails, `campora:mail-test` | Needs Brevo account |
+| Video storage | **Self-hosted by default**: resumable uploads to our server, ffmpeg conversion to 360p/720p HLS + thumbnail, served by Nginx. Cloudflare Stream and Mux remain available by setting `VIDEO_PROVIDER` | Browser-tested end to end; real ffmpeg conversion in CI tests |
+| Deployment | Vultr provisioning, zero-downtime deploy, encrypted backups + restore test, Sentry, uptime guide | Backup/restore scripts tested locally against PostgreSQL; provisioning not yet run on a real server |
+| Reviews | Security review (7 issues fixed), NDPA privacy review | SECURITY_REVIEW.md, PRIVACY_REVIEW_NDPA.md |
+| Policies | Community Guidelines, Terms, Privacy Policy, Help & Support pages | Draft — needs lawyer review and company details |
 
-- Product specification, architecture, security baseline and phased MVP roadmap.
-- Next.js web landing-page shell and initial Campora visual identity.
-- Flutter welcome-screen shell.
-- Laravel API dependency manifest, sanitized environment example and versioned health-route source.
+## Needs you (accounts and decisions)
 
-## Important limitations
+Follow **SETUP_GUIDE.md**: Vultr server + DNS, Brevo, Firebase, Sentry, uptime monitor, off-server
+backup bucket, student email domains per campus, Google client IDs (optional), legal review, Android release keystore.
 
-This is an initial scaffold, not a working MVP.
+## Known limitations
 
-- The Laravel application has not yet been fully bootstrapped with the complete Laravel application skeleton, configuration, migrations, providers, tests or runtime.
-- Authentication, user profiles, student verification, database schema, video provider integration, feeds, social interactions, search, campus pages, notifications and moderation are not implemented yet.
-- The Flutter and Next.js shells are not connected to a backend.
-- No production or staging deployment has been created.
-- No automated build or test command has been executed from this repository in this environment.
-
-## Next implementation work
-
-1. Bootstrap complete Laravel 12 application and verify it starts.
-2. Add PostgreSQL/Redis configuration, migrations, API tests and CI.
-3. Implement identity, profiles, roles and university directory.
-4. Implement student verification with private evidence access and admin review.
-5. Integrate video provider direct uploads and signed webhooks.
-6. Implement feeds, social interactions, discovery, campus pages and notifications.
-7. Build admin moderation tools.
-8. Connect Flutter and Next.js clients to the API.
-9. Run automated tests and stage the application.
-
-## Completion rule
-
-Only mark a feature complete after code exists, tests have been run, and the result has been verified. Do not infer completion from a mockup or documentation.
+- `composer.lock` pins every version but was resolved from GitHub sources (Packagist was unreachable from the build
+  workspace). Installs work everywhere; optionally run `composer update --lock` once on your machine to add dist
+  archives for faster installs.
+- Flutter targets the current stable SDK; `package:flutter/material.dart` shows a deprecation notice in favour of
+  `material_ui` on the newest Flutter. Kept deliberately so the app also builds on slightly older Flutter installs.
+- Google sign-in buttons are not in the apps yet (API endpoint exists).
+- Staff 2-factor authentication, data export self-service, direct messages, creator payments, brand campaigns and live
+  streaming are not built (see roadmap).
+- Default minimum age is 18 (NDPA child-consent rule).

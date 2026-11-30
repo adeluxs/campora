@@ -1,42 +1,38 @@
-const highlights = [
-  { title: "Discover", description: "Find videos, creators and campus conversations." },
-  { title: "Create", description: "Share your talent, ideas and everyday moments." },
-  { title: "Connect", description: "Explore university communities and campus culture." },
-];
+import Link from "next/link";
+import { VideoFeed } from "@/components/VideoFeed";
+import { api, currentUser } from "@/lib/api";
+import type { Video } from "@/lib/types";
 
-export default function HomePage() {
+export const dynamic = "force-dynamic";
+
+export default async function HomePage({ searchParams }: { searchParams: Promise<{ tab?: string }> }) {
+  const { tab } = await searchParams;
+  const me = await currentUser();
+  const following = tab === "following" && !!me;
+  const source = following ? "/feed/following" : "/feed/for-you";
+  const feed = await api<Video[]>(source).catch(() => null);
+
   return (
-    <main className="shell">
-      <nav className="nav">
-        <a className="wordmark" href="/" aria-label="Campora home">campora<span>.</span></a>
-        <span className="nav-note">The social home of campus culture</span>
-      </nav>
-
-      <section className="hero">
-        <p className="eyebrow">NIGERIA FIRST. AFRICA NEXT.</p>
-        <h1>Where campus<br /><em>comes alive.</em></h1>
-        <p className="intro">
-          Discover the people, stories, sounds and creativity shaping campus life.
-          Your campus has a voice. This is where it gets heard.
-        </p>
-        <div className="actions">
-          <a className="primary" href="#about">Explore Campora</a>
-          <a className="secondary" href="#about">What is Campora?</a>
+    <div className="home">
+      <header className="feed-tabs">
+        <Link href="/?tab=following" className={following ? "active" : ""} aria-current={following ? "page" : undefined}>Following</Link>
+        <Link href="/" className={!following ? "active" : ""} aria-current={!following ? "page" : undefined}>For You</Link>
+        <Link href="/discover" className="search-icon" aria-label="Search">⌕</Link>
+      </header>
+      {feed ? (
+        <VideoFeed initial={feed.data} initialCursor={feed.meta?.next_cursor ?? null} source={source} signedIn={!!me} />
+      ) : (
+        <div className="feed-empty">
+          <h2>We can&apos;t reach Campora right now</h2>
+          <p>Check your connection and try again.</p>
         </div>
-        <div className="orb orb-one" aria-hidden="true" />
-        <div className="orb orb-two" aria-hidden="true" />
-      </section>
-
-      <section className="features" id="about" aria-label="Campora experience">
-        {highlights.map((item, index) => (
-          <article className="feature" key={item.title}>
-            <span className="number">0{index + 1}</span>
-            <h2>{item.title}</h2>
-            <p>{item.description}</p>
-          </article>
-        ))}
-      </section>
-      <footer>© {new Date().getFullYear()} Campora. Where campus comes alive.</footer>
-    </main>
+      )}
+      {!me && (
+        <div className="join-banner">
+          <span><strong>Your campus has a voice.</strong> Join to like, comment and create.</span>
+          <Link href="/signup" className="btn primary">Join Campora</Link>
+        </div>
+      )}
+    </div>
   );
 }
